@@ -24,6 +24,22 @@ export function buildSyntheticDemoDataset() {
   return freezeThermalDataset(docs, [], [], 'synthetic-portfolio-demo-v1');
 }
 
+export function buildDemoEnv(baseEnv = process.env, dir = demoDir) {
+  return {
+    ...baseEnv,
+    XAI_API_KEY: '',
+    PATENT_PORT: baseEnv.PATENT_DEMO_PORT || '4323',
+    PATENT_PILOT_DATA: join(dir, 'pilot.json'),
+    PATENT_THERMAL_DATA: join(dir, 'dataset.json'),
+    PATENT_FEATURE_STORE: join(dir, 'features.json'),
+    PATENT_REPOSITORY_STORE: join(dir, 'repository.json'),
+    PATENT_COMPARISON_STORE: join(dir, 'comparisons.json'),
+    PATENT_COLLECTION_STORE: join(dir, 'collections.json'),
+    PATENT_FEATURE_LLM_AUDIT_STORE: join(dir, 'llm-audit.json'),
+    PATENT_SUMMARY_LLM_AUDIT_STORE: join(dir, 'summary-llm-audit.json')
+  };
+}
+
 async function start() {
   await mkdir(demoDir, { recursive: true });
   try { await writeFile(datasetPath, JSON.stringify(buildSyntheticDemoDataset(), null, 2), { flag: 'wx' }); }
@@ -31,10 +47,7 @@ async function start() {
   const dataset = JSON.parse(await readFile(datasetPath, 'utf8'));
   validateFrozenThermalDataset(dataset);
   if (dataset.version !== 'synthetic-portfolio-demo-v1') throw new Error('The demo dataset path contains another dataset.');
-  const env = { ...process.env, XAI_API_KEY: '', PATENT_PORT: process.env.PATENT_DEMO_PORT || '4323', PATENT_THERMAL_DATA: datasetPath,
-    PATENT_FEATURE_STORE: join(demoDir, 'features.json'), PATENT_REPOSITORY_STORE: join(demoDir, 'repository.json'),
-    PATENT_COMPARISON_STORE: join(demoDir, 'comparisons.json'), PATENT_COLLECTION_STORE: join(demoDir, 'collections.json'),
-    PATENT_FEATURE_LLM_AUDIT_STORE: join(demoDir, 'llm-audit.json') };
+  const env = buildDemoEnv(process.env, demoDir);
   console.log(`Synthetic/mock portfolio demo: http://127.0.0.1:${env.PATENT_PORT}/patent-repository`);
   const child = spawn(process.execPath, ['src/server.js'], { cwd: root, env, stdio: 'inherit' });
   child.once('exit', code => { process.exitCode = code ?? 1; });

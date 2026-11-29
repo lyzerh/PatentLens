@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,readFile} from 'node:fs/promises';
-import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createPilotService} from '../src/pilot/service.ts';
 import {createPatentCollectionService} from '../src/pilot/patent-collections.ts';
 
 test('synthetic collections rename, move, remove and delete atomically while preserving registry and cited history',async()=>{
-  const dir=await mkdtemp(join(resolve('data'),'collection-management-synthetic-'));
+  const dir=await mkdtemp(join(tmpdir(),'collection-management-synthetic-'));
   try{
     const pilotPath=join(dir,'pilot.json'),storePath=join(dir,'collections.json');
     const pilot=createPilotService({path:pilotPath,getKey:()=>undefined,fetchImpl:async()=>{throw Error('EXTERNAL_FORBIDDEN')}});

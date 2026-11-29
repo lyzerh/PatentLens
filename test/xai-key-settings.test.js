@@ -1,15 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFile, writeFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import http from "node:http";
 import { createApp, isLoopbackAddress } from "../src/server.js";
+import { createThermalDocument, freezeThermalDataset } from "../src/pilot/thermal.ts";
 
-const datasetPath=fileURLToPath(new URL("../data/smart-device-thermal-v1.3.json",import.meta.url));
+const syntheticDataset = freezeThermalDataset(
+  ["EP3149425B1", "EP4498205A1", "EP4761489A1", "EP4015272B1", "EP4476289B1"].map((id) => {
+    const match = id.match(/^EP(\d+)([A-Z]\d+)$/);
+    return createThermalDocument({
+      publicationNumber: id,
+      title: "Synthetic cooling controller",
+      abstract: "Synthetic test material for xAI settings.",
+      description: "Synthetic description: a controller adjusts cooling in a portable device.",
+      claims: [{ number: "1", text: "A synthetic cooling controller comprising a temperature sensor." }],
+      sourceUrl: `https://data.epo.org/publication-server/rest/v1.2/patents/EP${match[1]}NW${match[2]}/document.xml`,
+      fetchedAt: "2026-01-01T00:00:00.000Z"
+    }, ["synthetic_mock_fixture"]);
+  }),
+  [],
+  [],
+  "synthetic-xai-settings-fixture"
+);
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json"}});
 async function start({envKey,provider}={}){
-  const dir=await mkdtemp(join(resolve("data"),"xai-settings-test-"));
+  const dir=await mkdtemp(join(tmpdir(),"xai-settings-test-"));
+  const datasetPath=join(dir,"dataset.json");
+  await writeFile(datasetPath,JSON.stringify(syntheticDataset));
   const app=createApp({thermalDatasetPath:datasetPath,thermalReviewPath:join(dir,"reviews.json"),thermalSmokePath:join(dir,"smoke.json"),pilotPath:join(dir,"pilot.json"),getXaiKey:()=>envKey,fetchImpl:provider??(async()=>{throw new Error("provider must not be contacted");})});
   await new Promise(resolve=>app.listen(0,"127.0.0.1",resolve));
   const base=`http://127.0.0.1:${app.address().port}`;
@@ -31,7 +50,7 @@ test("memory Key overrides environment but clearing reveals environment source",
 
 test("model-list connection test is free, reports availability honestly, and does not run Smoke",async()=>{
   let models=0,paid=0,seenKey;const secret="xai-test-connection-123456";const s=await start({provider:async(url,options)=>{if(String(url).endsWith("/models")){models++;seenKey=options.headers.Authorization;return json({data:[{id:"grok-4.3"}]});}paid++;throw new Error("paid path forbidden")}});
-  try{const csrf=(await (await s.request("csrf")).json()).csrfToken;await s.request("key","POST",{apiKey:secret},csrf);assert.equal(paid,0);assert.equal(models,0);const testing=await (await s.request("test","POST",{},csrf)).json();assert.equal(testing.connectionStatus,"Connected");assert.equal(testing.modelAvailability,"listed_not_generation_verified");assert.match(testing.message,/not fully verified/);assert.equal(models,1);assert.equal(paid,0);assert.equal(seenKey,"Bearer "+secret);assert.ok(!JSON.stringify(testing).includes(secret));const thermal=await fetch(s.base+"/api/thermal/state",{method:"POST",headers:{"Content-Type":"application/json","X-Patent-Client":"workbench"},body:"{}"});assert.equal((await thermal.json()).smoke.keyConfigured,true);assert.equal(paid,0);assert.ok(!(await readFile(join(s.dir,"pilot.json"),"utf8").catch(()=>"")).includes(secret));}finally{await s.close();}
+  try{const csrf=(await (await s.request("csrf")).json()).csrfToken;await s.request("key","POST",{apiKey:secret},csrf);assert.equal(paid,0);assert.equal(models,0);const testing=await (await s.request("test","POST",{},csrf)).json();assert.equal(testing.connectionStatus,"Connected");assert.equal(testing.modelAvailability,"listed_not_generation_verified");assert.match(testing.message,/not fully verified/);assert.equal(models,1);assert.equal(paid,0);assert.equal(seenKey,"Bearer "+secret);assert.ok(!JSON.stringify(testing).includes(secret));const thermal=await fetch(s.base+"/api/thermal/state",{method:"POST",headers:{"Content-Type":"application/json","X-Patent-Client":"workbench",Origin:s.base,"X-Patent-CSRF":csrf},body:"{}"});assert.equal((await thermal.json()).smoke.keyConfigured,true);assert.equal(paid,0);assert.ok(!(await readFile(join(s.dir,"pilot.json"),"utf8").catch(()=>"")).includes(secret));}finally{await s.close();}
 });
 
 test("connection statuses distinguish invalid, unavailable, limited and network errors",async()=>{

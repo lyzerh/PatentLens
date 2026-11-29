@@ -1,10 +1,11 @@
 import {t,term,onLanguageChange,initializeI18n,getLanguage} from './i18n/index.js';
 initializeI18n();
 const $ = id => document.getElementById(id);
-let state = null;
+let state = null, csrfToken = null;
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[c]);
+async function loadCsrf() { if (!csrfToken) csrfToken = (await (await fetch("/api/xai/settings/csrf", { cache: "no-store" })).json()).csrfToken; return csrfToken; }
 async function api(action, body = {}) {
-  const response = await fetch(`/api/pilot/v3-${action}`, {method:"POST",headers:{"Content-Type":"application/json","X-Patent-Client":"workbench"},body:JSON.stringify(body)});
+  const response = await fetch(`/api/pilot/v3-${action}`, {method:"POST",headers:{"Content-Type":"application/json","X-Patent-Client":"workbench","X-Patent-CSRF":await loadCsrf()},body:JSON.stringify(body)});
   const data = await response.json();
   if (!response.ok) throw new Error(data.error?.message || data.message || `HTTP ${response.status}`);
   return data;
@@ -68,7 +69,7 @@ $("gold-form").onsubmit=e=>{e.preventDefault();work(async()=>{const f=new FormDa
 $("freeze-gold").onclick=()=>work(async()=>{if(confirm(t('v3.freezeGoldConfirm')))await api("freeze-gold")});
 function task(){return {recordId:$("run-record").value,variant:$("variant").value,model:$("model").value,maxOutputTokens:Number($("tokens").value)}}
 $("estimate").onclick=()=>work(async()=>{const f=await api("estimate",{...task(),recordIds:[$("run-record").value]});$("preflight").textContent=t('v3.estimate',{estimate:f.estimatedUsd.toFixed(5),reserved:f.reservedUsd.toFixed(5),available:f.budget.availableForNewReservationsUsd.toFixed(5),risk:f.forecasts[0].risk})});
-$("check-models").onclick=()=>work(async()=>{const response=await fetch("/api/pilot/models",{method:"POST",headers:{"Content-Type":"application/json","X-Patent-Client":"workbench"},body:"{}"});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||t('v3.modelCheckFailed'));$("preflight").textContent=data.configured?t('v3.modelsAvailable',{models:data.available.join(', ')||t('common.none')}):t('v3.modelsMissing')});
+$("check-models").onclick=()=>work(async()=>{const response=await fetch("/api/pilot/models",{method:"POST",headers:{"Content-Type":"application/json","X-Patent-Client":"workbench","X-Patent-CSRF":await loadCsrf()},body:"{}"});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||t('v3.modelCheckFailed'));$("preflight").textContent=data.configured?t('v3.modelsAvailable',{models:data.available.join(', ')||t('common.none')}):t('v3.modelsMissing')});
 $("mock-smoke").onclick=()=>work(async()=>{const result=await api("mock-smoke");$("last-run").textContent=JSON.stringify(result,null,2);$("preflight").textContent=t('v3.mockResult',{version:result.datasetVersion,count:result.rows.length})});
 $("mock").onclick=()=>work(async()=>{$("last-run").textContent=JSON.stringify(await api("run",{...task(),mock:true}),null,2)});
 $("run").onclick=()=>work(async()=>{const job=task(),f=await api("estimate",{...job,recordIds:[job.recordId]});$("preflight").textContent=t('v3.runEstimate',{estimate:f.estimatedUsd.toFixed(5),reserved:f.reservedUsd.toFixed(5)});if(!confirm(t('v3.runConfirm',{variant:job.variant,model:job.model,estimate:f.estimatedUsd.toFixed(5),reserve:f.reservedUsd.toFixed(5)})))return;const r=await api("run",{...job,authorized:true});$("last-run").textContent=JSON.stringify(r,null,2)});

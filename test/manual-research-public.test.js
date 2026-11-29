@@ -1,12 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm} from 'node:fs/promises';
-import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createPilotService} from '../src/pilot/service.ts';
 import {createPatentCollectionService} from '../src/pilot/patent-collections.ts';
 
 test('synthetic registry patents support manual tags, exact two-source comparison and versioned export without extraction',async()=>{
-  const dir=await mkdtemp(join(resolve('data'),'manual-research-synthetic-'));
+  const dir=await mkdtemp(join(tmpdir(),'manual-research-synthetic-'));
   const pilot=createPilotService({path:join(dir,'pilot.json'),getKey:()=>undefined,fetchImpl:async()=>{throw Error('EXTERNAL_FORBIDDEN')}});
   const collections=createPatentCollectionService({pilotPath:join(dir,'pilot.json'),datasetPath:join(dir,'missing-dataset.json'),storePath:join(dir,'collections.json'),repositoryStorePath:join(dir,'repository.json'),featureStorePath:join(dir,'features.json')});
   const docs=[{publicationNumber:'EP9000101A1',title:'Synthetic chamber A',sourceUrl:'https://example.org/a',independentClaims:['A chamber comprising a first plate and a support.']},{publicationNumber:'EP9000102A1',title:'Synthetic chamber B',sourceUrl:'https://example.org/b',independentClaims:['A chamber comprising a second plate and an opening.']}];

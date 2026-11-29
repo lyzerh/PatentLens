@@ -45,10 +45,10 @@ export function createXaiFeatureAdapter(options:{fetchImpl?:typeof fetch}={}):Fe
     if(!response.ok){await response.body?.cancel();const code=response.status===401||response.status===403?'PROVIDER_AUTH':response.status===429?'PROVIDER_RATE_LIMIT':response.status>=500?'PROVIDER_UNAVAILABLE':'PROVIDER_REJECTED';throw new Error(`${code}: HTTP ${response.status}`);}
     let raw:Record<string,unknown>;
     try{raw=await response.json() as Record<string,unknown>;}catch{throw new Error('PROVIDER_RESPONSE_UNKNOWN: malformed xAI envelope; retry forbidden');}
-    let rawText:string;
-    try{rawText=readModelText(raw,'responses');}catch{throw new Error('PROVIDER_RESPONSE_UNKNOWN: incomplete or refused xAI response; retry forbidden');}
     const c=costFromUsage(raw.usage as Parameters<typeof costFromUsage>[0],model);
-    return {rawText,usage:{inputTokens:c.input,outputTokens:c.output,cachedTokens:c.cached,reasoningTokens:c.reasoning},resolvedModel:typeof raw.model==='string'?raw.model:model,httpStatus:response.status,attempts:1,costUsd:c.usd,costKind:c.kind==='actual'?'actual_cost':c.kind==='estimated'?'estimated_cost':'unknown',responseStatus:typeof raw.status==='string'?raw.status:null};
+    let rawText='',finishReason:string|undefined;
+    try{rawText=readModelText(raw,'responses');}catch(error){finishReason=error instanceof Error&&'code' in error?String((error as {code?:unknown}).code??'INCOMPLETE'):'INCOMPLETE';}
+    return {rawText,usage:{inputTokens:c.input,outputTokens:c.output,cachedTokens:c.cached,reasoningTokens:c.reasoning},resolvedModel:typeof raw.model==='string'?raw.model:model,httpStatus:response.status,attempts:1,costUsd:c.usd,costKind:c.kind==='actual'?'actual_cost':c.kind==='estimated'?'estimated_cost':'unknown',responseStatus:typeof raw.status==='string'?raw.status:null,...(finishReason?{finishReason}:{})};
   }};
 }
 export {estimateCost};

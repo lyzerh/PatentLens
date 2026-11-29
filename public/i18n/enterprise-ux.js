@@ -10,7 +10,16 @@ export const zh={
   'manual.selectExact':'请先在本侧 Claim 1 中选取连续原文。',
   'manual.selectionAdded':'已填入所选原文；保存时仍会进行逐字校验。',
   'compare.readClaim':'展开阅读 Claim 1 原文',
-  'compare.noClaim':'该文献没有可用 Claim 1 原文'
+  'compare.noClaim':'该文献没有可用 Claim 1 原文',
+  'library.aiSummaryTitle':'AI 生成建议（可能产生费用）',
+  'library.aiSummaryHelp':'使用正式标题、摘要及可用的 Claim 1。预检免费；建议须人工核对后另行保存。',
+  'library.aiPreflight':'费用预检',
+  'library.aiConfirm':'确认费用',
+  'library.aiExecute':'执行一次',
+  'library.aiAdopt':'采纳到编辑表单',
+  'library.aiNoKey':'服务端未配置 API Key',
+  'library.aiConfirmPrompt':'{model} · {patentId}\n预估 USD {estimate} · 预留 USD {reserved}\n确认发起付费请求？',
+  'library.aiAdoptNotice':'请核对原文、填写修改人和原因，再保存。'
 };
 export const en={
   'pilot.abstractMissing':'Abstract not available',
@@ -24,5 +33,14 @@ export const en={
   'manual.selectExact':'Select a continuous passage in this Claim 1 first.',
   'manual.selectionAdded':'Selected text added; exact matching is checked again on save.',
   'compare.readClaim':'Read the full Claim 1',
-  'compare.noClaim':'No Claim 1 text available'
+  'compare.noClaim':'No Claim 1 text available',
+  'library.aiSummaryTitle':'AI suggestion (may incur charges)',
+  'library.aiSummaryHelp':'Uses official title, abstract and available Claim 1. Preflight is free; review before saving.',
+  'library.aiPreflight':'Preflight',
+  'library.aiConfirm':'Confirm cost',
+  'library.aiExecute':'Execute once',
+  'library.aiAdopt':'Copy to editor',
+  'library.aiNoKey':'Server API key unavailable',
+  'library.aiConfirmPrompt':'{model} · {patentId}\nEstimated USD {estimate} · Reserved USD {reserved}\nConfirm paid request?',
+  'library.aiAdoptNotice':'Verify source text, enter editor and reason, then save.'
 };

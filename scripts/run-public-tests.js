@@ -8,6 +8,8 @@ const files = [
   "test/pilot-v3.test.js",
   "test/pilot.test.js",
   "test/pilot-metadata-public.test.js",
+  "test/pilot-research-summary-public.test.js",
+  "test/collection-management-public.test.js",
   "test/registry-workspace-public.test.js",
   "test/trust-status-public.test.js",
   "test/manual-research-public.test.js",
@@ -29,7 +31,8 @@ const files = [
   "test/ui-lab.test.js",
   "test/workbench.test.js",
   "test/workspace-public.test.js",
-  "test/guided-workflow-public.test.js"
+  "test/guided-workflow-public.test.js",
+  "test/xai-key-settings.test.js"
 ];
 const result = spawnSync(process.execPath, ["--test", ...files], {
   stdio: "inherit",

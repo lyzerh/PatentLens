@@ -64,8 +64,9 @@ test("v0.3 HTTP page and API work offline",async t=>{
   const page=await fetch(base+"/pilot-v3");assert.equal(page.status,200);const html=await page.text();assert.match(html,/验证 LLM 的增量价值/);assert.match(html,/id="run-batch"/);
   const js=await fetch(base+"/pilot-v3.js");assert.equal(js.status,200);
   const taxonomy=await fetch(base+"/pilot-v3-taxonomy");assert.equal(taxonomy.status,200);assert.match(await taxonomy.text(),/技术分类规范/);
-  const state=await fetch(base+"/api/pilot/v3-state",{method:"POST",headers:{"X-Patent-Client":"workbench","Content-Type":"application/json"},body:"{}"});assert.equal(state.status,200);assert.equal((await state.json()).preview.length,10);
-  const quality=await fetch(base+"/api/pilot/v3-data-report",{method:"POST",headers:{"X-Patent-Client":"workbench","Content-Type":"application/json"},body:"{}"});assert.equal(quality.status,200);assert.equal((await quality.json()).report.totalDocuments,0);
+  const csrf=(await(await fetch(base+"/api/xai/settings/csrf")).json()).csrfToken;
+  const state=await fetch(base+"/api/pilot/v3-state",{method:"POST",headers:{"X-Patent-Client":"workbench","Content-Type":"application/json",Origin:base,"X-Patent-CSRF":csrf},body:"{}"});assert.equal(state.status,200);assert.equal((await state.json()).preview.length,10);
+  const quality=await fetch(base+"/api/pilot/v3-data-report",{method:"POST",headers:{"X-Patent-Client":"workbench","Content-Type":"application/json",Origin:base,"X-Patent-CSRF":csrf},body:"{}"});assert.equal(quality.status,200);assert.equal((await quality.json()).report.totalDocuments,0);
 });
 test("fake paid v0.3 flow requires frozen human Gold, honors authorization and shares C with D",async t=>{
   const {store,service}=await setup(t);const ds=await service.handle("v3-freeze-dataset",{});

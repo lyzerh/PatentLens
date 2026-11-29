@@ -131,9 +131,13 @@ test("Pilot HTTP loop serves UI and completes import → mock → report without
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
   const base = "http://127.0.0.1:" + server.address().port;
-  const call = async (route, body) => { const response = await fetch(base + "/api/pilot/" + route, { method: "POST", headers: { "Content-Type": "application/json", "X-Patent-Client": "workbench" }, body: JSON.stringify(body) }); return { status: response.status, data: await response.json() }; };
+  const csrf = (await (await fetch(base + "/api/xai/settings/csrf")).json()).csrfToken;
+  const call = async (route, body, headers = {}) => { const response = await fetch(base + "/api/pilot/" + route, { method: "POST", headers: { "Content-Type": "application/json", "X-Patent-Client": "workbench", Origin: base, "X-Patent-CSRF": csrf, ...headers }, body: JSON.stringify(body) }); return { status: response.status, data: await response.json() }; };
   assert.equal((await fetch(base + "/pilot")).status, 200);
   assert.equal((await fetch(base + "/pilot.js")).status, 200);
+  assert.equal((await call("state", {}, { "X-Patent-CSRF": "invalid" })).status, 403);
+  assert.equal((await call("state", {}, { Origin: "https://evil.example" })).status, 403);
+  assert.equal((await fetch(base + "/api/pilot/state", { method: "POST", headers: { "Content-Type": "application/json", "X-Patent-Client": "workbench" }, body: "{}" })).status, 403);
   assert.equal((await call("import", { format: "json", text: JSON.stringify([{ publicationNumber: "EP3633495A1", abstract: "Battery controller", title: "Cell controller" }]) })).data.added, 1);
   const state = (await call("state", {})).data;
   const id = state.records[0].id;

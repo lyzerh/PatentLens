@@ -1,15 +1,15 @@
-import {readFile,mkdir,open,rename,unlink,writeFile} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import {randomUUID} from 'node:crypto';
-import {dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {redact} from '../errors.js';
 import {validateFrozenThermalDataset,type ThermalDataset,type ThermalDocument} from './thermal.ts';
 import {validateFeatureCandidate,type FeatureCandidate} from './patent-features.ts';
 import {createPatentRepositoryService} from './patent-repository.ts';
 import {buildFeaturePrompt,createXaiFeatureAdapter,DEFAULT_FEATURE_MODEL,FEATURE_PRICE,FEATURE_PROMPT_VERSION,estimateCost,sha,type FeatureProviderAdapter,type ProviderUsage} from './feature-llm-provider.ts';
+import {atomicWriteJson,withFileLock} from './file-lock.js';
 
 const SCHEMA='patent-feature-llm-audit-v1',TOTAL_CAP_USD=5,MAX_BATCH=3,MAX_OUTPUT=4096,MAX_PROMPT_BYTES=50000;
-type Attempt={attemptId:string;publicationNumber:string;sourceUrl:string;sourceDatasetId:string;documentVersion:string;documentHash:string;claimSection:'Claim 1';inputHash:string;promptVersion:string;promptHash:string;provider:string;model:string;resolvedModel:string|null;maxOutputTokens:number;timeoutMs:number;startedAt:string;finishedAt:string|null;status:'reserved'|'completed'|'unparseable'|'validation_failed'|'provider_failed'|'unknown'|'cancelled';reservedUsd:number;estimatedCostUsd:number;costKind:'actual_cost'|'estimated_cost'|'unknown';costUsd:number|null;usage:ProviderUsage|null;httpStatus:number|null;responseStatus:string|null;attempts:number;rawResponse:string|null;parsedCandidate:FeatureCandidate|null;schemaValid:boolean|null;validation:ReturnType<typeof validateFeatureCandidate>|null;repositoryRecordId:string|null;errorCode:string|null};
+type Attempt={attemptId:string;publicationNumber:string;sourceUrl:string;sourceDatasetId:string;documentVersion:string;documentHash:string;claimSection:'Claim 1';inputHash:string;promptVersion:string;promptHash:string;provider:string;model:string;resolvedModel:string|null;maxOutputTokens:number;timeoutMs:number;startedAt:string;finishedAt:string|null;status:'reserved'|'completed'|'unparseable'|'validation_failed'|'provider_failed'|'unknown'|'cancelled';reservedUsd:number;estimatedCostUsd:number;costKind:'actual_cost'|'estimated_cost'|'unknown';costUsd:number|null;usage:ProviderUsage|null;httpStatus:number|null;responseStatus:string|null;attempts:number;rawResponse:string|null;parsedCandidate:FeatureCandidate|null;schemaValid:boolean|null;validation:ReturnType<typeof validateFeatureCandidate>|null;repositoryRecordId:string|null;errorCode:string|null;reconciliation?:{reviewer:string;note:string;at:string;verifiedCostUsd:number}};
 type State={schemaVersion:typeof SCHEMA;attempts:Attempt[]};
 type Plan={publicationNumber:string;documentHash:string;inputHash:string;promptHash:string;prompt:string;estimatedInputTokens:number;estimatedCostUsd:number;reservedUsd:number};
 type Quote={quoteId:string;createdAt:number;expiresAt:number;plans:Plan[];bindingHash:string;keyFingerprint:string;estimatedCostUsd:number;reservedUsd:number};
@@ -17,7 +17,7 @@ const money=(value:number)=>Math.ceil(value*1e8)/1e8;
 const configuredNumber=(value:string|undefined,fallback:number,min:number,max:number)=>{const n=value===undefined?fallback:Number(value);if(!Number.isFinite(n)||n<min||n>max)throw new Error('INVALID_FEATURE_LLM_CONFIG');return n;};
 
 
-export function createFeatureLlmService(options:{datasetPath?:string;repositoryStorePath?:string;featureStorePath?:string;storePath?:string;provider?:FeatureProviderAdapter;fetchImpl?:typeof fetch;getKey?:()=>string|undefined;now?:()=>number;perRunCapUsd?:number;timeoutMs?:number;maxOutputTokens?:number}={}){
+export function createFeatureLlmService(options:{datasetPath?:string;repositoryStorePath?:string;featureStorePath?:string;storePath?:string;repositoryService?:ReturnType<typeof createPatentRepositoryService>;provider?:FeatureProviderAdapter;fetchImpl?:typeof fetch;getKey?:()=>string|undefined;now?:()=>number;perRunCapUsd?:number;timeoutMs?:number;maxOutputTokens?:number}={}){
   const datasetPath=options.datasetPath??process.env.PATENT_THERMAL_DATA??fileURLToPath(new URL('../../data/smart-device-thermal-v1.3.json',import.meta.url));
   const storePath=options.storePath??process.env.PATENT_FEATURE_LLM_AUDIT_STORE??fileURLToPath(new URL('../../data/patent-feature-llm-v1/state.json',import.meta.url));
   const provider=options.provider??createXaiFeatureAdapter({fetchImpl:options.fetchImpl});
@@ -26,11 +26,11 @@ export function createFeatureLlmService(options:{datasetPath?:string;repositoryS
   const perRunCapUsd=options.perRunCapUsd??configuredNumber(process.env.PATENT_FEATURE_LLM_RUN_CAP_USD,0.10,0.001,1);
   const timeoutMs=options.timeoutMs??configuredNumber(process.env.PATENT_FEATURE_LLM_TIMEOUT_MS,45000,1000,120000);
   const maxOutputTokens=options.maxOutputTokens??configuredNumber(process.env.PATENT_FEATURE_LLM_MAX_OUTPUT_TOKENS,MAX_OUTPUT,512,MAX_OUTPUT);
-  const repository=createPatentRepositoryService({datasetPath,storePath:options.repositoryStorePath,featureStorePath:options.featureStorePath});
-  let queue:Promise<unknown>=Promise.resolve(),quote:Quote|null=null,authorization:{id:string;nonce:string;quote:Quote;expiresAt:number}|null=null,busy=false;
+  const repository=options.repositoryService??createPatentRepositoryService({datasetPath,storePath:options.repositoryStorePath,featureStorePath:options.featureStorePath});
+  let quote:Quote|null=null,authorization:{id:string;nonce:string;quote:Quote;expiresAt:number}|null=null,busy=false;
   const dataset=async()=>{const d=JSON.parse(await readFile(datasetPath,'utf8')) as ThermalDataset;validateFrozenThermalDataset(d);return d;};
   const read=async():Promise<State>=>{try{const s=JSON.parse(await readFile(storePath,'utf8')) as State;if(s.schemaVersion!==SCHEMA)throw new Error('FEATURE_LLM_AUDIT_VERSION_CONFLICT');return s;}catch(e){if((e as NodeJS.ErrnoException).code==='ENOENT')return {schemaVersion:SCHEMA,attempts:[]};throw e;}};
-  const update=async<T>(fn:(state:State)=>T|Promise<T>):Promise<T>=>{const job=queue.then(async()=>{await mkdir(dirname(storePath),{recursive:true});const lock=storePath+'.lock',handle=await open(lock,'wx',0o600);try{const state=await read(),result=await fn(state),tmp=storePath+'.'+randomUUID()+'.tmp';try{await writeFile(tmp,JSON.stringify(state,null,2),{flag:'wx',mode:0o600});await rename(tmp,storePath);}catch(e){await unlink(tmp).catch(()=>{});throw e;}return result;}finally{await handle.close();await unlink(lock);}});queue=job.catch(()=>{});return job;};
+  const update=async<T>(fn:(state:State)=>T|Promise<T>):Promise<T>=>withFileLock(storePath,async()=>{const state=await read(),result=await fn(state);await atomicWriteJson(storePath,state);return result;});
   const select=async(ids:unknown)=>{const d=await dataset();if(!Array.isArray(ids)||!ids.length||ids.length>MAX_BATCH||ids.some(x=>typeof x!=='string'||!/^EP\d{7,10}[A-Z]\d{1,2}$/.test(x))||new Set(ids).size!==ids.length)throw new Error('INVALID_LLM_BATCH_SELECTION');const docs=ids.map(id=>d.entries.find(x=>x.publicationNumber===id));if(docs.some(x=>!x))throw new Error('DOCUMENT_NOT_IN_FROZEN_DATASET');return {dataset:d,docs:docs as ThermalDocument[]};};
   const plans=async(ids:unknown)=>{const {docs}=await select(ids),prepared:Plan[]=[];for(const doc of docs){if(!doc.independentClaims[0]?.trim())throw new Error(`CLAIM_1_UNAVAILABLE: ${doc.publicationNumber}`);const input=buildFeaturePrompt(doc),bytes=Buffer.byteLength(input.prompt,'utf8');if(bytes>MAX_PROMPT_BYTES)throw new Error(`CLAIM_INPUT_TOO_LARGE: ${doc.publicationNumber}`);const estimatedInputTokens=bytes*2,estimatedCostUsd=money(estimateCost(DEFAULT_FEATURE_MODEL,estimatedInputTokens,maxOutputTokens)),reservedUsd=money(Math.max(0.01,estimatedCostUsd*2));prepared.push({...input,publicationNumber:doc.publicationNumber,documentHash:doc.contentHash,estimatedInputTokens,estimatedCostUsd,reservedUsd});}return prepared;};
   const spent=(state:State)=>state.attempts.reduce((n,x)=>n+(x.costUsd??(x.status==='reserved'||x.status==='unknown'?x.reservedUsd:0)),0);
@@ -60,5 +60,23 @@ export function createFeatureLlmService(options:{datasetPath?:string;repositoryS
     return {attempts:results.map(({rawResponse,parsedCandidate,...a})=>({...a,rawResponseAvailable:rawResponse!==null,parsedCandidateAvailable:parsedCandidate!==null})),completed:results.filter(x=>x.status==='completed').length,validationFailures:results.filter(x=>x.status==='validation_failed').length,unknownCosts:results.filter(x=>x.costKind==='unknown').length};
   }finally{busy=false;}};
   const inspect=async(id:unknown)=>{if(typeof id!=='string')throw new Error('INVALID_ATTEMPT_ID');const attempt=(await read()).attempts.find(x=>x.attemptId===id);if(!attempt)throw new Error('ATTEMPT_NOT_FOUND');return redact(attempt,[getKey()]);};
-  return {publicState,preflight,authorize,execute,inspect};
+  const reconcile=async(body:Record<string,unknown>)=>{
+    const attemptId=typeof body.attemptId==='string'?body.attemptId.trim():'';
+    const reviewer=typeof body.reviewer==='string'?body.reviewer.trim():'';
+    const note=typeof body.note==='string'?body.note.trim():'';
+    const verifiedCostUsd=Number(body.verifiedCostUsd);
+    if(!attemptId||!reviewer||reviewer.length>100||!note||note.length>500||!Number.isFinite(verifiedCostUsd)||verifiedCostUsd<0||verifiedCostUsd>100)throw new Error('INVALID_RECONCILIATION_INPUT');
+    const updated=await update(state=>{
+      const attempt=state.attempts.find(x=>x.attemptId===attemptId);if(!attempt)throw new Error('ATTEMPT_NOT_FOUND');
+      if(attempt.status!=='unknown'&&attempt.status!=='reserved'&&attempt.costKind!=='unknown')throw new Error('ATTEMPT_NOT_UNKNOWN_COST');
+      const at=new Date(now()).toISOString();
+      attempt.costUsd=money(verifiedCostUsd);attempt.costKind='actual_cost';
+      if(attempt.status==='unknown'||attempt.status==='reserved')attempt.status='provider_failed';
+      attempt.finishedAt??=at;
+      attempt.reconciliation={reviewer,note,at,verifiedCostUsd:attempt.costUsd};
+      return structuredClone(attempt);
+    });
+    return redact(updated,[getKey()]);
+  };
+  return {publicState,preflight,authorize,execute,inspect,reconcile};
 }

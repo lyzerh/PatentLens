@@ -12,8 +12,10 @@ const notice = (message, error = false) => { $("notice").textContent = message; 
 const money = v => v == null ? t('common.unknown') : "$" + Number(v).toFixed(6);
 const pct = v => v == null ? t('pilot.notCalculable') : (v * 100).toFixed(1) + "%";
 const current = () => state?.records.find(r => r.id === selectedId) ?? null;
+let csrfToken = null;
+async function loadCsrf() { if (!csrfToken) csrfToken = (await (await fetch("/api/xai/settings/csrf", { cache: "no-store" })).json()).csrfToken; return csrfToken; }
 async function api(action, body = {}) {
-  const response = await fetch("/api/pilot/" + action, { method: "POST", headers: { "Content-Type": "application/json", "X-Patent-Client": "workbench" }, body: JSON.stringify(body) });
+  const response = await fetch("/api/pilot/" + action, { method: "POST", headers: { "Content-Type": "application/json", "X-Patent-Client": "workbench", "X-Patent-CSRF": await loadCsrf() }, body: JSON.stringify(body) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error?.message || result.message || t('pilot.requestFailed',{status:response.status}));
   return result;

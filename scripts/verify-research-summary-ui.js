@@ -23,7 +23,7 @@ try{
   await page.goto(base+'/workspace');await page.locator('a[href="/patent-library"]').first().click();await page.waitForURL(/\/patent-library$/);
   await page.waitForFunction(()=>document.querySelector('#notice')?.textContent?.includes('就绪')||document.querySelector('#record-total')?.textContent==='0');
   const doc={publicationNumber:'EP9000888A1',title:'Synthetic official title',abstract:'Synthetic abstract',independentClaims:['A synthetic chamber comprising two plates.']};
-  const imported=await page.evaluate(async doc=>{const response=await fetch('/api/pilot/import',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench'},body:JSON.stringify({format:'json',text:JSON.stringify([doc])})});return response.json()},doc);
+  const imported=await page.evaluate(async doc=>{const token=(await(await fetch('/api/xai/settings/csrf')).json()).csrfToken;const response=await fetch('/api/pilot/import',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':token},body:JSON.stringify({format:'json',text:JSON.stringify([doc])})});return response.json()},doc);
   assert.equal(imported.added,1);await page.reload();await page.locator('.research-summary').waitFor();
   await page.locator('.research-summary details').first().evaluate(el=>el.open=true);
   await page.getByLabel('内部技术短标题（最多20字）').fill('合成双板腔体');
@@ -42,7 +42,7 @@ try{
   await page.setViewportSize({width:390,height:844});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await page.locator('.language-switcher button[data-lang="zh-CN"]').click();assert.match(await page.locator('.research-summary').innerText(),/内部技术名称与简介/);
   const second={publicationNumber:'EP9000889A1',title:'Synthetic other chamber',independentClaims:['A synthetic chamber comprising a support and an opening.']};
-  const added=await page.evaluate(async doc=>{const response=await fetch('/api/pilot/import',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench'},body:JSON.stringify({format:'json',text:JSON.stringify([doc])})});return response.json()},second);assert.equal(added.added,1);
+  const added=await page.evaluate(async doc=>{const token=(await(await fetch('/api/xai/settings/csrf')).json()).csrfToken;const response=await fetch('/api/pilot/import',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':token},body:JSON.stringify({format:'json',text:JSON.stringify([doc])})});return response.json()},second);assert.equal(added.added,1);
   await page.goto(base+'/patent-compare');await page.locator('#manual-research').waitFor();
   await page.locator('#manual-project-title').fill('Synthetic comparison project');await page.getByRole('button',{name:'Create / 新建'}).click();
   await page.locator('#manual-difference').fill('External AI candidate: check the structural difference.');
@@ -59,7 +59,7 @@ try{
   assert.equal(await page.locator('#manual-source').inputValue(),'external_ai_suggestion');
   assert.match(await page.locator('#manual-research').innerText(),/外部 AI 建议，待核查/);
   const third={publicationNumber:'EP9000890A1',title:'Synthetic third chamber',independentClaims:['A synthetic chamber with a vent.']};
-  const thirdImport=await page.evaluate(async doc=>{const response=await fetch('/api/pilot/import',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench'},body:JSON.stringify({format:'json',text:JSON.stringify([doc])})});return response.json()},third);assert.equal(thirdImport.added,1);
+  const thirdImport=await page.evaluate(async doc=>{const token=(await(await fetch('/api/xai/settings/csrf')).json()).csrfToken;const response=await fetch('/api/pilot/import',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':token},body:JSON.stringify({format:'json',text:JSON.stringify([doc])})});return response.json()},third);assert.equal(thirdImport.added,1);
   await page.evaluate(async({collectionId,recordId})=>{const token=(await(await fetch('/api/xai/settings/csrf')).json()).csrfToken;const response=await fetch('/api/patent-collections/add-manual',{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':token},body:JSON.stringify({collectionId,recordId})});if(!response.ok)throw new Error('ADD_MANUAL_FAILED');},{collectionId,recordId:thirdImport.ids[0]});
   await page.goto(base+'/patent-repository?task=collections&collectionId='+collectionId);await page.locator('#collection-list option[value="'+collectionId+'"]').waitFor({state:'attached'});
   await page.locator('.collection-editor').evaluate(node=>node.open=true);await page.locator('#collection-title').fill('Synthetic target');await page.locator('#collection-create').click();

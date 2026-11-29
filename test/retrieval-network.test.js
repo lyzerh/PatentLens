@@ -2,13 +2,31 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
-import { normalizeRetrievalProxy, loadRetrievalNetwork, createRetrievalTransport } from "../src/network.js";
+import { normalizeRetrievalProxy, loadRetrievalNetwork, createRetrievalTransport, createXaiTransport } from "../src/network.js";
 import { parsePatentHtml, searchPatents, getPatent } from "../src/retrieval.js";
 import { createApp, APP_VERSION } from "../src/server.js";
 
 const jsonResponse = (value, status = 200) => new Response(JSON.stringify(value), { status });
 const closeServer = (server) => new Promise((resolve) => { server.close(resolve); server.closeAllConnections(); });
 const fixture = await readFile(new URL("../fixtures/google-description-legal-events.html", import.meta.url), "utf8");
+
+test("xAI model check and generation share the configured proxy without fallback or extra requests", async () => {
+  const calls = [];
+  const dispatcher = { close: async () => {} };
+  const transport = createXaiTransport({ proxyUrl: "http://127.0.0.1:7897" }, {
+    proxyFactory: url => { assert.equal(url, "http://127.0.0.1:7897"); return dispatcher; },
+    fetchImpl: async (url, options) => { calls.push({ url, options }); return jsonResponse({ data: [] }); }
+  });
+  await transport.fetchImpl("https://api.x.ai/v1/models", { headers: { Authorization: "Bearer synthetic-mock-key" } });
+  await transport.fetchImpl("https://api.x.ai/v1/responses", { method: "POST", body: "{}" });
+  assert.deepEqual(calls.map(call => call.url), ["https://api.x.ai/v1/models", "https://api.x.ai/v1/responses"]);
+  assert.ok(calls.every(call => call.options.dispatcher === dispatcher && call.options.redirect === "error"));
+  await assert.rejects(transport.fetchImpl("https://example.com/v1/models"), { code: "XAI_TARGET_BLOCKED" });
+  await assert.rejects(transport.fetchImpl("http://api.x.ai/v1/models"), { code: "XAI_TARGET_BLOCKED" });
+  await assert.rejects(transport.fetchImpl("https://api.x.ai/v1/unknown"), { code: "XAI_TARGET_BLOCKED" });
+  assert.equal(calls.length, 2);
+  await transport.close();
+});
 
 test("project proxy configuration permits only credential-free loopback HTTP ports", () => {
   assert.equal(normalizeRetrievalProxy("http://127.0.0.1:7897/"), "http://127.0.0.1:7897");

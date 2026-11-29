@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
-import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createPilotService} from '../src/pilot/service.ts';
 
 test('synthetic registry corrections preserve import baseline, history and duplicate behavior',async()=>{
-  const dir=await mkdtemp(join(resolve('data'),'metadata-mock-'));
+  const dir=await mkdtemp(join(tmpdir(),'metadata-mock-'));
   try{
     const path=join(dir,'pilot.json'),svc=createPilotService({path,fetchImpl:async()=>{throw Error('PAID_FORBIDDEN')},retrievalFetchImpl:async()=>{throw Error('NETWORK_FORBIDDEN')},getKey:()=>undefined});
     const source={publicationNumber:'EP9000301A1',title:'Synthetic original',assignees:['Mock Applicant'],filingDate:'2020-01-02',sourceUrl:'https://example.org/mock'};

@@ -18,8 +18,8 @@ async function api(action,body={}){
   if(!response.ok)throw new Error(value.error?.message??'REQUEST_FAILED');
   return value;
 }
-const guarded=fn=>async()=>{try{await fn();}catch(error){msg(t('compare.error',{reason:error.message}));}};
-const pair=()=>({patentA:$('patent-a').value,patentB:$('patent-b').value,...(pinned?{refA:pinned.a,refB:pinned.b}:{})});
+const guarded=fn=>{let running=false;return async event=>{if(running)return;running=true;const trigger=event?.currentTarget instanceof HTMLButtonElement?event.currentTarget:null;const priorDisabled=trigger?.disabled??false;if(trigger)trigger.disabled=true;try{await fn(event);}catch(error){msg(t('compare.error',{reason:error.message}));}finally{running=false;if(trigger)trigger.disabled=priorDisabled;if(comparison||record)render();}};};
+const pair=()=>{const a=pinned?.a??null,b=pinned?.b??null;if(Boolean(a)!==Boolean(b))throw new Error(t('compare.bothRecordsRequired'));return {patentA:$('patent-a').value,patentB:$('patent-b').value,...(a&&b?{refA:a,refB:b}:{})};};
 
 function showEvidence(a,b,featureAId=null,featureBId=null){
   const box=$('evidence');box.replaceChildren();
@@ -182,7 +182,8 @@ next.href='/patent-repository?'+returnParams;back.href='/patent-repository?'+new
 function updateLinks(){const query=new URLSearchParams({task:'collections'});for(const [side,key] of [['a','a'],['b','b']]){const source=sources[side];if(source?.recordId){query.set(key,source.doc.publicationNumber);query.set(key+'Record',source.recordId);query.set(key+'Revision',source.revisionId??'');}}if(params.has('collectionId'))query.set('collectionId',params.get('collectionId'));next.href='/patent-repository?'+query;query.set('task','compare');back.href='/patent-repository?'+query;}
 $('message').after(back,document.createTextNode(' '),next);
 onLanguageChange(()=>{back.textContent=t('workspace.back.results');next.textContent=t('workspace.next.project');});
-for(const side of ['a','b'])$('patent-'+side).addEventListener('change',()=>{fillRecords(side);pinned={a:recordRef('a'),b:recordRef('b')};sources={a:null,b:null};comparison=null;record=null;render();});
+function alignPinnedRefs(){const a=recordRef('a'),b=recordRef('b');if(Boolean(a)!==Boolean(b)){recordSelectors.a.value='';recordSelectors.b.value='';pinned=null;return;}pinned=a&&b?{a,b}:null;}
+for(const side of ['a','b'])$('patent-'+side).addEventListener('change',()=>{fillRecords(side);alignPinnedRefs();sources={a:null,b:null};comparison=null;record=null;render();});
 $('generate').addEventListener('click',guarded(async()=>{await loadSources();comparison=await api('generate',pair());record=null;edited=structuredClone(comparison.alignments);render();updateLinks();msg(t('compare.preview'));}));
 $('save').addEventListener('click',guarded(async()=>{if(!comparison)throw new Error(t('compare.noRecord'));record=await api('create',pair());comparison=record.machine;edited=structuredClone(comparison.alignments);await refreshHistory();$('history').value=comparison.comparisonId;render();msg(t('compare.saved'));}));
 $('history').addEventListener('change',guarded(async()=>{const id=$('history').value;if(!id)return;record=await api('load',{comparisonId:id});$('patent-a').value=record.machine.patentA;$('patent-b').value=record.machine.patentB;for(const side of ['a','b'])fillRecords(side,record.machine.extractionRecordIds[side]?{recordId:record.machine.extractionRecordIds[side],revisionId:record.machine.extractionRevisionIds[side]}:null);pinned={a:recordRef('a'),b:recordRef('b')};await loadSources();comparison=record.machine;const latest=record.revisions.at(-1);edited=structuredClone(latest?.alignments??comparison.alignments);$('reviewer').value=latest?.reviewer??'';$('rationale').value=latest?.rationale??'';render();updateLinks();}));
@@ -196,6 +197,6 @@ try{
   if(!search.ok)throw new Error('REPOSITORY_SEARCH_FAILED');availableRecords=(await search.json()).results;
   if(params.has('a')||params.has('b')){if(!params.has('a')||!params.has('b')||!params.has('aRecord')||!params.has('bRecord'))throw new Error('INCOMPLETE_COMPARISON_CONTEXT');if(!items.some(x=>x.publicationNumber===params.get('a'))||!items.some(x=>x.publicationNumber===params.get('b')))throw new Error('COMPARISON_DOCUMENT_NOT_IN_DATASET');$('patent-a').value=params.get('a');$('patent-b').value=params.get('b');}
   for(const side of ['a','b'])fillRecords(side,params.has(side+'Record')?{recordId:params.get(side+'Record'),revisionId:params.get(side+'Revision')||null}:null);
-  pinned={a:recordRef('a'),b:recordRef('b')};if(params.has('aRecord')){await loadSources();updateLinks();}
+  if(params.has('aRecord')){pinned={a:recordRef('a'),b:recordRef('b')};await loadSources();updateLinks();}else alignPinnedRefs();
   await refreshHistory();if(!items.length)msg(t('compare.noData'));else render();
-}catch(error){sources={a:null,b:null};comparison=null;record=null;render();msg(t('guided.invalidContext')+' '+error.message);}
+}catch(error){sources={a:null,b:null};comparison=null;record=null;render();msg(params.has('registry')&&!params.has('a')&&!params.has('b')?t('compare.noData'):t('guided.invalidContext')+' '+error.message);}

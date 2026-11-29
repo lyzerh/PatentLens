@@ -45,3 +45,21 @@ export function createRetrievalTransport(settings, { fetchImpl = undiciFetch, pr
     async close() { if (dispatcher) await dispatcher.close(); }
   };
 }
+
+export function createXaiTransport(settings, { fetchImpl = undiciFetch, proxyFactory = (url) => new ProxyAgent(url), directFactory = () => new Agent() } = {}) {
+  const proxyUrl = normalizeRetrievalProxy(settings.proxyUrl);
+  let dispatcher;
+  return {
+    async fetchImpl(url, options = {}) {
+      const target = new URL(url);
+      if (target.protocol !== "https:" || !["api.x.ai", "us.api.x.ai"].includes(target.hostname) ||
+          !["/v1/models", "/v1/responses", "/v1/chat/completions"].includes(target.pathname) ||
+          target.port || target.username || target.password || target.search || target.hash) {
+        throw new AppError("XAI_TARGET_BLOCKED", "xAI 传输仅允许官方 HTTPS API 路径。", 500);
+      }
+      dispatcher ??= proxyUrl ? proxyFactory(proxyUrl) : directFactory();
+      return fetchImpl(url, { ...options, redirect: "error", dispatcher });
+    },
+    async close() { if (dispatcher) await dispatcher.close(); }
+  };
+}

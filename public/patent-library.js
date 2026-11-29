@@ -5,7 +5,7 @@ mountWorkspaceNavigation('library');
 
 const $=id=>document.getElementById(id);
 const node=(tag,text='',className='')=>{const item=document.createElement(tag);item.textContent=text;if(className)item.className=className;return item;};
-const button=(text,handler)=>{const item=node('button',text);item.type='button';item.addEventListener('click',handler);return item;};
+const button=(text,handler,{autoDisable=true}={})=>{const item=node('button',text);item.type='button';let running=false;item.addEventListener('click',async event=>{if(running)return;running=true;if(autoDisable)item.disabled=true;try{await handler(event);}finally{running=false;if(autoDisable&&item.isConnected)item.disabled=false;}});return item;};
 const link=(text,href)=>{const item=node('a',text);item.href=href;return item;};
 const unavailable=()=>t('common.notProvided');
 const display=value=>Array.isArray(value)?(value.join(' · ')||unavailable()):(value||unavailable());
@@ -13,11 +13,12 @@ const normalize=value=>String(value??'').replace(/[\s\-‐‑–—]/g,'').toUpp
 const editable=['title','assignees','priorityDate','filingDate','publicationDate','jurisdiction','cpc','ipc'];
 const secondary=['inventors','priorityDate','filingDate','publicationDate','jurisdiction','cpc','ipc','familyId','legalStatus'];
 let state=null,selectedId=null,requestSequence=0;
-let summaryQuote=null,summaryAuth=null,summaryProposal=null,summaryBusy=false,summaryCsrf=null;
-async function summaryApi(action,body){if(!summaryCsrf)summaryCsrf=(await(await fetch('/api/xai/settings/csrf')).json()).csrfToken;const response=await fetch('/api/summary-llm/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':summaryCsrf},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error?.message??result.error?.code??'SUMMARY_REQUEST_FAILED');return result;}
+let summaryQuote=null,summaryAuth=null,summaryProposal=null,summaryBusy=false,csrfToken=null;
+async function loadCsrf(){if(!csrfToken)csrfToken=(await(await fetch('/api/xai/settings/csrf',{cache:'no-store'})).json()).csrfToken;return csrfToken;}
+async function summaryApi(action,body){const response=await fetch('/api/summary-llm/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':await loadCsrf()},body:JSON.stringify(body)});const result=await response.json();if(!response.ok)throw new Error(result.error?.message??result.error?.code??'SUMMARY_REQUEST_FAILED');return result;}
 
 async function api(action,body={}){
-  const response=await fetch('/api/pilot/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench'},body:JSON.stringify(body)});
+  const response=await fetch('/api/pilot/'+action,{method:'POST',headers:{'Content-Type':'application/json','X-Patent-Client':'workbench','X-Patent-CSRF':await loadCsrf()},body:JSON.stringify(body)});
   const result=await response.json();
   if(!response.ok)throw new Error(result.error?.message||result.message||t('pilot.requestFailed',{status:response.status}));
   return result;
@@ -86,13 +87,13 @@ function summarySection(record){
   form.append(labeledControl(t('pilot.researchShort'),shortInput),labeledControl(t('pilot.researchText'),summaryInput),count,labeledControl(t('pilot.researchTags'),tagsInput),labeledControl(t('pilot.researchSourceLabel'),source),labeledControl(t('pilot.metadataEditor'),editor),labeledControl(t('pilot.metadataReason'),reason));
   form.append(button(t('pilot.researchSave'),()=>run(t('pilot.metadataSaving'),async()=>{await api('set-research-summary',{recordId:record.id,shortName:shortInput.value,summary:summaryInput.value,suggestedTags:tagsInput.value.split(';').map(value=>value.trim()).filter(Boolean),source:source.value,editor:editor.value,reason:reason.value,expectedVersion:record.researchSummaryVersion??0});await refresh(record.id);notice(t('pilot.researchSaved'));})));
   section.append(box);
-  const assist=node('details','','library-summary-assist');assist.append(node('summary','AI 生成建议（可能产生费用） / AI suggestion (may incur charges)'));
-  const help=node('p','使用正式标题、摘要及可用的 Claim 1。预检免费；建议须人工核对后另行保存。 / Uses title, abstract and available Claim 1. Review before saving.','library-help');assist.append(help);
-  const preflight=button('费用预检 / Preflight',()=>run('',async()=>{summaryQuote=null;summaryAuth=null;summaryProposal=null;confirm.disabled=true;execute.disabled=true;adopt.disabled=true;const quote=await summaryApi('preflight',{recordId:record.id});summaryQuote=quote;details.textContent=`${quote.model} · ${quote.publicationNumber}\nMaterials: ${quote.materials.join(', ')}\nInput ${quote.inputHash} · Prompt ${quote.promptHash}\nEstimated USD ${quote.estimatedCostUsd} · Reserved USD ${quote.reservedUsd}\nReservation is not a billing hard limit.`;confirm.disabled=!quote.keyConfigured;if(!quote.keyConfigured)notice('服务端未配置 API Key / Server API key unavailable',true);}));
-  const confirm=button('确认费用 / Confirm cost',()=>run('',async()=>{if(!summaryQuote||summaryBusy)return;const quote=summaryQuote;if(!window.confirm(`${quote.model} · ${quote.publicationNumber}\nEstimated USD ${quote.estimatedCostUsd} · Reserved USD ${quote.reservedUsd}\nConfirm paid request? / 确认付费请求？`))return;summaryAuth=await summaryApi('authorize',{quoteId:quote.quoteId,confirmCost:true});confirm.disabled=true;execute.disabled=false;}));confirm.disabled=true;
-  const execute=button('执行一次 / Execute once',()=>run('',async()=>{if(!summaryAuth||summaryBusy)return;const auth=summaryAuth;summaryAuth=null;execute.disabled=true;summaryBusy=true;try{const result=await summaryApi('execute',auth);details.textContent=`${result.status} · Audit ${result.auditId} · ${result.errorCode??''} · USD ${result.costUsd??'unknown'}`;if(result.status==='completed'&&result.suggestion){summaryProposal={recordId:record.id,...result.suggestion};preview.textContent=`${result.suggestion.shortName}\n${result.suggestion.summary}\n${result.suggestion.tags.join(' · ')}\nEvidence: ${result.suggestion.evidence.join(' | ')}`;adopt.disabled=false;}}finally{summaryBusy=false;}}));execute.disabled=true;
+  const assist=node('details','','library-summary-assist');assist.append(node('summary',t('library.aiSummaryTitle')));
+  const help=node('p',t('library.aiSummaryHelp'),'library-help');assist.append(help);
+  const preflight=button(t('library.aiPreflight'),()=>run('',async()=>{summaryQuote=null;summaryAuth=null;summaryProposal=null;confirm.disabled=true;execute.disabled=true;adopt.disabled=true;const quote=await summaryApi('preflight',{recordId:record.id});summaryQuote=quote;details.textContent=`${quote.model} · ${quote.publicationNumber}\nMaterials: ${quote.materials.join(', ')}\nInput ${quote.inputHash} · Prompt ${quote.promptHash}\nEstimated USD ${quote.estimatedCostUsd} · Reserved USD ${quote.reservedUsd}\nReservation is not a billing hard limit.`;confirm.disabled=!quote.keyConfigured;if(!quote.keyConfigured)notice(t('library.aiNoKey'),true);}));
+  const confirm=button(t('library.aiConfirm'),()=>run('',async()=>{if(!summaryQuote||summaryBusy)return;const quote=summaryQuote;if(!window.confirm(t('library.aiConfirmPrompt',{model:quote.model,patentId:quote.publicationNumber,estimate:quote.estimatedCostUsd,reserved:quote.reservedUsd})))return;summaryAuth=await summaryApi('authorize',{quoteId:quote.quoteId,confirmCost:true});confirm.disabled=true;execute.disabled=false;}),{autoDisable:false});confirm.disabled=true;
+  const execute=button(t('library.aiExecute'),()=>run('',async()=>{if(!summaryAuth||summaryBusy)return;const auth=summaryAuth;summaryAuth=null;execute.disabled=true;summaryBusy=true;try{const result=await summaryApi('execute',auth);details.textContent=`${result.status} · Audit ${result.auditId} · ${result.errorCode??''} · USD ${result.costUsd??'unknown'}`;if(result.status==='completed'&&result.suggestion){summaryProposal={recordId:record.id,...result.suggestion};preview.textContent=`${result.suggestion.shortName}\n${result.suggestion.summary}\n${result.suggestion.tags.join(' · ')}\nEvidence: ${result.suggestion.evidence.join(' | ')}`;adopt.disabled=false;}}finally{summaryBusy=false;}}),{autoDisable:false});execute.disabled=true;
   const details=node('pre','','library-hash'),preview=node('div','','library-summary-preview');
-  const adopt=button('采纳到编辑表单 / Copy to editor',()=>{if(summaryProposal?.recordId!==record.id)return;shortInput.value=summaryProposal.shortName;summaryInput.value=summaryProposal.summary;summaryInput.dispatchEvent(new Event('input'));tagsInput.value=summaryProposal.tags.join('; ');source.value='external_ai_suggestion';box.open=true;notice('请核对原文、填写修改人和原因，再保存。 / Verify source, enter editor and reason, then save.');});adopt.disabled=true;
+  const adopt=button(t('library.aiAdopt'),()=>{if(summaryProposal?.recordId!==record.id)return;shortInput.value=summaryProposal.shortName;summaryInput.value=summaryProposal.summary;summaryInput.dispatchEvent(new Event('input'));tagsInput.value=summaryProposal.tags.join('; ');source.value='external_ai_suggestion';box.open=true;notice(t('library.aiAdoptNotice'));});adopt.disabled=true;
   if(summaryProposal?.recordId===record.id){preview.textContent=`${summaryProposal.shortName}\n${summaryProposal.summary}\n${summaryProposal.tags.join(' · ')}`;adopt.disabled=false;}
   assist.append(preflight,confirm,execute,details,preview,adopt);section.append(assist);
   revisions(section,t('pilot.researchHistory',{count:record.researchSummaryRevisions?.length||0}),record.researchSummaryRevisions||[],entry=>node('p',`#${entry.revision} · ${entry.at} · ${entry.editor} · ${entry.reason}\n${JSON.stringify(entry.before)} → ${JSON.stringify(entry.after)}`,'library-history'));
@@ -158,12 +159,13 @@ function renderDetail(draft){
 }
 
 $('registry-search').addEventListener('input',()=>{if(state)renderList();});
-$('import-button').addEventListener('click',()=>run(t('pilot.readingImport'),async()=>{
+const guardClick=(id,handler)=>{let running=false;$(id).addEventListener('click',async event=>{if(running)return;running=true;$(id).disabled=true;try{await handler(event);}finally{running=false;$(id).disabled=false;}});};
+guardClick('import-button',()=>run(t('pilot.readingImport'),async()=>{
   const file=$('import-file').files[0];if(!file)throw new Error(t('pilot.noFile'));if(file.size>1_000_000)throw new Error(t('pilot.fileLarge'));
   const format=file.name.toLowerCase().endsWith('.csv')?'csv':'json';const result=await api('import',{format,text:await file.text()});
   await refresh(result.ids?.[0]);notice(t('pilot.imported',{added:result.added,duplicates:result.duplicates}));
 }));
-$('epo-import').addEventListener('click',()=>run(t('pilot.readingEpo'),async()=>{
+guardClick('epo-import',()=>run(t('pilot.readingEpo'),async()=>{
   const result=await api('import-source',{source:'epo',publicationNumber:$('epo-id').value.trim()});
   await refresh(result.recordId);notice(t(result.duplicate?'pilot.sourceDuplicate':'pilot.sourceAdded'));
 }));

@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
-import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {createPilotService} from '../src/pilot/service.ts';
 
 test('synthetic research summary is editable, versioned and separate from imported facts',async()=>{
-  const dir=await mkdtemp(join(resolve('data'),'summary-synthetic-'));
+  const dir=await mkdtemp(join(tmpdir(),'summary-synthetic-'));
   try{
     const path=join(dir,'pilot.json');
     const svc=createPilotService({path,getKey:()=>undefined,fetchImpl:async()=>{throw Error('PAID_FORBIDDEN')},retrievalFetchImpl:async()=>{throw Error('NETWORK_FORBIDDEN')}});
@@ -13,8 +14,10 @@ test('synthetic research summary is editable, versioned and separate from import
     const {ids}=await svc.handle('import',{format:'json',text:JSON.stringify([original])});
     const id=ids[0];
     const save=(shortName,summary,source,expectedVersion,reason)=>svc.handle('set-research-summary',{recordId:id,shortName,summary,suggestedTags:['chamber'],source,editor:'Synthetic editor',reason,expectedVersion});
-    await save('均热板','双板围成腔体。','external_ai_suggestion',0,'Synthetic proposal');
-    await save('双板均热板','两块板围成散热腔体。','manual',1,'Synthetic edit');
+    const first=await save('均热板','双板围成腔体。','external_ai_suggestion',0,'Synthetic proposal');
+    assert.equal(first.version,1);
+    const second=await save('双板均热板','两块板围成散热腔体。','manual',first.version,'Synthetic edit');
+    assert.equal(second.version,2);
     const record=(await svc.handle('state',{})).records[0];
     assert.equal(record.title,original.title);assert.equal(record.abstract,original.abstract);assert.deepEqual(record.independentClaims,original.independentClaims);
     assert.equal(record.researchSummaryVersion,2);assert.equal(record.researchSummaryRevisions.length,2);

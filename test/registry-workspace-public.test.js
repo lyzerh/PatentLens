@@ -1,14 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtemp,writeFile,rm} from 'node:fs/promises';
-import {join,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import {buildSyntheticDemoDataset} from '../scripts/start-portfolio-demo.js';
 import {createPilotService} from '../src/pilot/service.ts';
 import {createApp} from '../src/server.js';
 import {loadRegistryContext} from '../public/registry-context.js';
 
 test('synthetic registry links only matching source and Claim 1 without extraction',async()=>{
-  const dir=await mkdtemp(join(resolve('data'),'registry-context-mock-'));
+  const dir=await mkdtemp(join(tmpdir(),'registry-context-mock-'));
   const paths={pilotPath:join(dir,'pilot.json'),thermalDatasetPath:join(dir,'dataset.json'),featureStorePath:join(dir,'features.json'),repositoryStorePath:join(dir,'repository.json'),collectionStorePath:join(dir,'collections.json'),comparisonStorePath:join(dir,'comparison.json'),featureLlmStorePath:join(dir,'llm.json')};
   const dataset=buildSyntheticDemoDataset(),doc=dataset.entries[0];await writeFile(paths.thermalDatasetPath,JSON.stringify(dataset));
   const pilot=createPilotService({path:paths.pilotPath,getKey:()=>undefined,fetchImpl:async()=>{throw Error('EXTERNAL_FORBIDDEN')}});
