@@ -8,7 +8,7 @@
 
 PatentLens 是面向企业知识产权专员和研发协作者的**本机研究原型**。它帮助团队登记收到的文献，保留来源及更正履历，整理技术标签、逐字引文和研究备注；需要时可选用免费规则或受控付费模型生成技术特征候选。**基本管理与人工研究无需 AI。**
 
-**[图文用户指南：按企业场景操作](docs/user-guide/README.md)** · [能力与限制](docs/user-guide/capabilities.md)
+**[图文用户指南：按企业场景操作](docs/user-guide/README.md)** · [能力与限制](docs/user-guide/capabilities.md) · [项目介绍页](https://lyzerh.github.io/PatentLens/) · [最新 Release](https://github.com/lyzerh/PatentLens/releases/latest)
 
 ### 解决什么问题
 
