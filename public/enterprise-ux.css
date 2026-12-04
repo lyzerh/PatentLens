@@ -1,23 +1,28 @@
 /* Task-focused presentation; source text and saved records remain unchanged. */
 .record-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:14px}
 .record{min-height:175px;align-items:start;padding:18px}
-.record button strong{font:800 1rem/1.35 "Segoe UI","Microsoft YaHei",sans-serif;color:#173c4b}
+.record button strong{font:700 1rem/1.35 var(--pl-font-sans,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif);color:#173c4b}
 .record button>span:not(.trust-status){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.55;margin:9px 0}
 .record button .trust-status{display:inline-block;margin:8px 2px 2px 0}
-#record-detail .workspace-next{display:inline-block;margin:8px 0 8px 12px;padding:8px 12px;border:1px solid #457584;background:#e9f7f5}
+#record-detail .workspace-next{display:inline-flex;margin:8px 0 8px 12px;padding:7px 13px;border:1px solid #7b9da8;background:#f4faf9}
 .record button small{display:block;line-height:1.5;overflow-wrap:anywhere}
 .workspace{grid-template-columns:minmax(280px,1fr) minmax(360px,1.15fr)}
 .workspace>.diagnostics{grid-column:1/-1}
-.diagnostics>summary{cursor:pointer;font-size:1rem;font-weight:800;color:#174e59}
-.diagnostics[open]>summary{margin-bottom:18px}
-.structure .feature-card{line-height:1.5}
-.feature-editor{border-top:1px solid #d4e0e5;margin-top:20px;padding-top:14px}
-.feature-editor>summary{cursor:pointer;font-weight:800;color:#174e59}
+.diagnostics>summary{cursor:pointer;font-size:15px;font-weight:600;color:#145a66}
+.diagnostics[open]>summary{margin-bottom:14px}
+.structure .feature-card{line-height:1.55}
+.feature-editor{border-top:1px solid #d4e0e5;margin-top:18px;padding-top:14px}
+.feature-editor>summary{cursor:pointer;font-weight:600;color:#145a66}
 .feature-editor textarea{margin-top:10px}
 .manual-claim-sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
-.manual-claim-card{border:1px solid #b9cbd3;padding:12px;min-width:0;background:#f9fbfc}
-.manual-claim-card h3{margin:0 0 9px;overflow-wrap:anywhere}
-.manual-claim-card details>summary{cursor:pointer;font-weight:700}
-.manual-claim-card pre,.machine-claim pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:white;border:1px solid #d4e0e5;padding:12px;font:600 12px/1.6 Consolas,monospace;user-select:text}
+.manual-collection-bar{display:grid;grid-template-columns:minmax(220px,1fr) minmax(240px,1fr);gap:12px;align-items:end;margin:10px 0 14px;padding:12px 14px;background:#f7fafb;border:1px solid #d4e0e5;border-radius:2px}
+.manual-collection-create{display:flex;gap:8px;align-items:center}
+.manual-collection-create input{flex:1;margin-top:0}
+.manual-collection-create button{flex:0 0 auto;white-space:nowrap}
+@media(max-width:768px){.manual-collection-bar{grid-template-columns:1fr}}
+.manual-claim-card{border:1px solid #cddde1;padding:14px;min-width:0;background:#f9fbfc;border-radius:2px}
+.manual-claim-card h3{margin:0 0 8px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.manual-claim-card details>summary{cursor:pointer;font-weight:600;font-size:13px}
+.manual-claim-card pre,.machine-claim pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#fff;border:1px solid #d4e0e5;padding:12px;font:400 13px/1.65 var(--pl-font-mono,Consolas,monospace);color:#173242;user-select:text}
 .machine-claim{margin:10px 0}
 @media(max-width:768px){.manual-claim-sides{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}}

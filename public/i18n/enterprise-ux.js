@@ -19,7 +19,11 @@ export const zh={
   'library.aiAdopt':'采纳到编辑表单',
   'library.aiNoKey':'服务端未配置 API Key',
   'library.aiConfirmPrompt':'{model} · {patentId}\n预估 USD {estimate} · 预留 USD {reserved}\n确认发起付费请求？',
-  'library.aiAdoptNotice':'请核对原文、填写修改人和原因，再保存。'
+  'library.aiAdoptNotice':'请核对原文、填写修改人和原因，再保存。',
+  'library.sourceKind.epo_index_metadata':'EPO 公开索引',
+  'library.sourceKind.epo_publication_xml':'EPO 全文 XML',
+  'library.sourceKind.local_import':'本地文件导入',
+  'library.sourceKind.existing_registry':'已有登记'
 };
 export const en={
   'pilot.abstractMissing':'Abstract not available',
@@ -42,5 +46,9 @@ export const en={
   'library.aiAdopt':'Copy to editor',
   'library.aiNoKey':'Server API key unavailable',
   'library.aiConfirmPrompt':'{model} · {patentId}\nEstimated USD {estimate} · Reserved USD {reserved}\nConfirm paid request?',
-  'library.aiAdoptNotice':'Verify source text, enter editor and reason, then save.'
+  'library.aiAdoptNotice':'Verify source text, enter editor and reason, then save.',
+  'library.sourceKind.epo_index_metadata':'EPO index metadata',
+  'library.sourceKind.epo_publication_xml':'EPO publication XML',
+  'library.sourceKind.local_import':'Local import',
+  'library.sourceKind.existing_registry':'Existing registry'
 };

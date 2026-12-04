@@ -1,8 +1,8 @@
 {
   "name": "patent-intelligence-workbench",
   "private": true,
-  "version": "0.6.0",
-  "description": "Local patent retrieval and LLM extraction experiment workbench",
+  "version": "1.0.4",
+  "description": "Local prototype for enterprise patent management and technical research",
   "type": "module",
   "scripts": {
     "start": "node --use-env-proxy src/server.js",

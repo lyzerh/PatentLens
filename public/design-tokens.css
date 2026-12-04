@@ -1,0 +1,124 @@
+:root{
+  --pl-font-sans:"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans SC",Arial,sans-serif;
+  --pl-font-mono:Consolas,"JetBrains Mono","SFMono-Regular",Menlo,monospace;
+  --pl-bg:#eaf0f3;
+  --pl-surface:#ffffff;
+  --pl-surface-soft:#f7fafb;
+  --pl-surface-tint:#eef7f6;
+  --pl-ink:#10283b;
+  --pl-ink-soft:#2b4757;
+  --pl-muted:#526a75;
+  --pl-accent:#10a6a0;
+  --pl-accent-dark:#087f7b;
+  --pl-primary:#145a66;
+  --pl-primary-hover:#0c7076;
+  --pl-line:#cddde1;
+  --pl-line-strong:#8daab5;
+  --pl-warn-bg:#fdf6ea;
+  --pl-warn-border:#c47a2b;
+  --pl-warn-ink:#7a4610;
+  --pl-info-bg:#edf7f6;
+  --pl-info-border:#9bcac5;
+  --pl-info-ink:#154d54;
+  --pl-pass:#00877f;
+  --pl-fail:#ad5700;
+  --pl-danger:#a23b3b;
+  --pl-shadow-sm:0 1px 2px rgba(16,40,59,.04);
+  --pl-radius:2px;
+  font-family:var(--pl-font-sans);
+  color:var(--pl-ink);
+  background:var(--pl-bg);
+  font-weight:400;
+  font-size:14px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--pl-bg);color:var(--pl-ink);font-family:var(--pl-font-sans);font-weight:400;font-size:14px;line-height:1.6}
+h1,h2,h3,h4{color:var(--pl-ink);margin-top:0;font-weight:700}
+h2{font-size:20px;line-height:1.35;font-weight:600}
+h3{font-size:15px;line-height:1.4;font-weight:600}
+p{margin-top:0}
+a{color:var(--pl-primary)}
+a:hover{color:var(--pl-primary-hover)}
+button,input,select,textarea{font-family:var(--pl-font-sans);font-size:13px;line-height:1.45;font-weight:400}
+label{display:block;font-size:13px;font-weight:600;color:#365a65}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{
+  display:block;width:100%;min-height:38px;padding:7px 10px;margin-top:4px;
+  border:1px solid #a8c0c8;border-radius:var(--pl-radius);background:#fff;color:var(--pl-ink);
+}
+input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--pl-accent);outline-offset:1px;border-color:var(--pl-accent-dark);
+}
+button{
+  cursor:pointer;min-height:36px;padding:7px 14px;border-radius:var(--pl-radius);
+  border:1px solid #7b9da8;background:#fff;color:#114654;font-weight:500;
+  transition:background-color .12s ease,border-color .12s ease,color .12s ease;
+}
+button:hover,button:focus-visible{background:#e6f4f2;border-color:#4c7d8a;color:var(--pl-ink)}
+button:disabled{opacity:.52;cursor:not-allowed}
+button.pl-primary,.library-primary{
+  background:var(--pl-primary);color:#fff;border-color:var(--pl-primary);font-weight:600;
+}
+button.pl-primary:hover,button.pl-primary:focus-visible,.library-primary:hover,.library-primary:focus-visible{
+  background:var(--pl-primary-hover);border-color:var(--pl-primary-hover);color:#fff;
+}
+summary{cursor:pointer;color:var(--pl-primary);font-weight:600}
+code,pre{font-family:var(--pl-font-mono)}
+
+/* Shared Page Hero (aligned with Patent Library) */
+.page-hero{
+  display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;
+  background:var(--pl-surface);border:1px solid var(--pl-line);border-left:5px solid var(--pl-accent);
+  padding:22px 28px;margin-bottom:14px;box-shadow:var(--pl-shadow-sm);
+}
+.page-hero-main{min-width:0;flex:1 1 320px}
+.page-hero-eyebrow{
+  color:var(--pl-accent-dark);font-size:11px;font-weight:700;letter-spacing:.11em;
+  text-transform:uppercase;margin:0 0 6px;
+}
+.page-hero h1{
+  font-size:clamp(26px,3vw,38px);line-height:1.18;letter-spacing:-.02em;font-weight:700;margin:0 0 6px;
+}
+.page-hero-subtitle{color:var(--pl-muted);font-size:14px;line-height:1.55;margin:0}
+.page-hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.page-hero-actions a{
+  display:inline-flex;align-items:center;min-height:36px;padding:7px 14px;
+  border:1px solid #7b9da8;background:#fff;color:var(--pl-primary);font-size:13px;font-weight:600;
+  text-decoration:none;border-radius:var(--pl-radius);
+}
+.page-hero-actions a:hover,.page-hero-actions a:focus-visible{background:#e6f4f2;color:var(--pl-ink)}
+.page-hero-actions a.pl-primary{background:var(--pl-primary);color:#fff;border-color:var(--pl-primary)}
+.page-hero-actions a.pl-primary:hover{background:var(--pl-primary-hover);color:#fff}
+
+/* Calm advisory banner replacing heavy raw warning bars */
+.warning{
+  border:1px solid #ebd7ba;border-left:3px solid var(--pl-warn-border);
+  background:var(--pl-warn-bg);color:var(--pl-warn-ink);
+  padding:9px 14px;margin:0 0 14px;font-size:13px;line-height:1.5;font-weight:400;
+}
+
+/* Unified surface panel */
+.panel{
+  background:var(--pl-surface);border:1px solid var(--pl-line);border-radius:var(--pl-radius);
+  padding:20px 24px;margin:14px 0;min-width:0;overflow-wrap:anywhere;box-shadow:var(--pl-shadow-sm);
+}
+.panel>h2:first-child{
+  font-size:19px;font-weight:600;margin:0 0 14px;padding-bottom:10px;border-bottom:1px solid #e3ecef;
+}
+
+/* Refined status & trust badges */
+.trust-status{
+  display:inline-flex;align-items:center;padding:2px 8px;margin:0;
+  border:1px solid #b5cdd4;border-radius:2px;background:#f2f7f8;color:#1b4d5a;
+  font-size:12px;font-weight:600;line-height:1.4;vertical-align:middle;
+}
+.pl-pill{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:2px;
+  border:1px solid #d2e1e6;background:#f7fafb;color:#3f5e6b;font-size:12px;font-weight:500;line-height:1.4;
+}
+
+@media(max-width:650px){
+  .page-hero{padding:18px 16px}
+  .panel{padding:16px}
+}

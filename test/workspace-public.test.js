@@ -12,7 +12,7 @@ test('workspace and legacy routes remain reachable',async()=>{
   try{
     const home=await(await fetch(root+'/')).text();
     assert.match(home,/专利技术研究工作台/);
-    for(const path of ['/workspace','/patent-library','/patent-search','/pilot','/pilot-v3','/pilot-thermal','/patent-features','/patent-repository','/patent-compare','/workspace.js','/workspace-nav.js','/i18n/workspace.js','/i18n/enterprise-ux.js','/enterprise-ux.css']){
+    for(const path of ['/workspace','/patent-library','/patent-search','/pilot','/pilot-v3','/pilot-thermal','/patent-features','/patent-repository','/patent-compare','/workspace.js','/workspace-nav.js','/design-tokens.css','/i18n/workspace.js','/i18n/enterprise-ux.js','/enterprise-ux.css']){
       const response=await fetch(root+path);
       assert.equal(response.status,200,path);
     }
@@ -25,7 +25,9 @@ test('workspace and legacy routes remain reachable',async()=>{
 test('formal workspace has a primary library entry and bilingual task destinations',async()=>{
   const html=await readFile(new URL('../public/workspace.html',import.meta.url),'utf8');
   assert.match(html,/workspace-primary/);
-  for(const path of ['/patent-library','/patent-features','/patent-repository?task=search','/patent-repository?task=compare','/patent-repository?task=collections'])assert.ok(html.includes(`href="${path}"`),path);
+  for(const path of ['/patent-library','/patent-features','/patent-repository?task=search','/patent-compare','/patent-repository?task=collections'])assert.ok(html.includes(`href="${path}"`),path);
+  const nav=await readFile(new URL('../public/workspace-nav.js',import.meta.url),'utf8');
+  assert.match(nav,/\['compare','\/patent-compare'\]/);
   for(const path of ['/pilot','/pilot-v3','/pilot-thermal','/patent-search','/review-thermal'])assert.ok(!html.includes(`href="${path}"`),path);
   for(const key of ['workspace.brand','workspace.path.library','workspace.path.extract','workspace.path.search','workspace.path.compare','workspace.path.collections'])assert.ok(locale.zh[key]&&locale.en[key],key);
 });

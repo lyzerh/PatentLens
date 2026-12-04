@@ -9,6 +9,7 @@ const button=(text,handler,{autoDisable=true}={})=>{const item=node('button',tex
 const link=(text,href)=>{const item=node('a',text);item.href=href;return item;};
 const unavailable=()=>t('common.notProvided');
 const display=value=>Array.isArray(value)?(value.join(' · ')||unavailable()):(value||unavailable());
+const sourceKindLabel=kind=>{if(!kind)return unavailable();const key='library.sourceKind.'+kind;const localized=t(key);return localized===key?kind:localized;};
 const normalize=value=>String(value??'').replace(/[\s\-‐‑–—]/g,'').toUpperCase();
 const editable=['title','assignees','priorityDate','filingDate','publicationDate','jurisdiction','cpc','ipc'];
 const secondary=['inventors','priorityDate','filingDate','publicationDate','jurisdiction','cpc','ipc','familyId','legalStatus'];
@@ -50,7 +51,7 @@ function renderList(){
     open.append(node('span',display(record.assignees),'library-record-meta'));
     if(record.researchSummary?.shortName)open.append(node('span',t('library.internalName')+'：'+record.researchSummary.shortName,'library-record-meta'));
     open.append(node('span',record.researchSummary?.summary||record.abstract||t('pilot.abstractMissing'),'library-record-summary'));
-    open.append(node('span',t('library.sourceStatus')+'：'+record.sourceKind+(record.metadataCorrections?.length?' · '+t('pilot.metadataCorrected'):''),'library-record-status'));
+    open.append(node('span',t('library.sourceStatus')+'：'+sourceKindLabel(record.sourceKind)+(record.metadataCorrections?.length?' · '+t('pilot.metadataCorrected'):''),'library-record-status'));
     card.append(open);list.append(card);
   }
 }
@@ -134,7 +135,7 @@ function tagsSection(record){
 
 function sourceSection(record){
   const section=node('section','','library-detail-section');section.append(node('h3',t('library.sourceTitle')));
-  section.append(node('p',t('library.sourceStatus')+'：'+record.sourceKind+' · '+record.importedAt,'library-help'));
+  section.append(node('p',t('library.sourceStatus')+'：'+sourceKindLabel(record.sourceKind)+' · '+record.importedAt,'library-help'));
   if(record.sourceUrl){const source=link(record.sourceUrl,record.sourceUrl);source.target='_blank';source.rel='noopener noreferrer';source.className='library-link';section.append(source);}else section.append(node('p',t('library.sourceMissing'),'library-help'));
   const hash=node('p',t('library.hashChecking'),'library-hash');section.append(hash);
   const request=++requestSequence;
@@ -152,7 +153,7 @@ function renderDetail(draft){
   const record=current(),box=$('record-detail');box.replaceChildren();++requestSequence;
   if(!record){box.append(node('p',t('pilot.selectRecord'),'library-empty'));return;}
   box.append(node('p',record.publicationNumber,'library-detail-number'),node('h3',record.title||t('pilot.titleMissing'),'library-detail-title'));
-  box.append(node('p',t('library.sourceStatus')+'：'+record.sourceKind+(record.metadataCorrections?.length?' · '+t('pilot.metadataCorrected'):''),'library-status-line'));
+  box.append(node('p',t('library.sourceStatus')+'：'+sourceKindLabel(record.sourceKind)+(record.metadataCorrections?.length?' · '+t('pilot.metadataCorrected'):''),'library-status-line'));
   box.append(sourceSection(record),metadataSection(record),summarySection(record),tagsSection(record));
   const actions=node('nav','','library-actions');actions.append(link(t('pilot.openWorkspace'),'/workspace?registry='+encodeURIComponent(record.id)),link(t('manual.openProject'),'/patent-repository?task=collections&registry='+encodeURIComponent(record.id)),link(t('pilot.manualCompare'),'/patent-compare?registry='+encodeURIComponent(record.id)));box.append(actions);
   restoreDraft(draft);

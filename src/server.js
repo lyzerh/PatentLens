@@ -29,6 +29,7 @@ for (const [route,file,type] of [["/patent-repository","patent-repository.html",
 staticFiles.set('/registry-context.js',['registry-context.js','text/javascript; charset=utf-8']);
 staticFiles.set('/manual-research.js',['manual-research.js','text/javascript; charset=utf-8']);
 staticFiles.set('/trust-status.js',['trust-status.js','text/javascript; charset=utf-8']);
+staticFiles.set('/design-tokens.css',['design-tokens.css','text/css; charset=utf-8']);
 staticFiles.set('/enterprise-ux.css',['enterprise-ux.css','text/css; charset=utf-8']);
 staticFiles.set('/patent-library.css',['patent-library.css','text/css; charset=utf-8']);
 staticFiles.set('/patent-library.js',['patent-library.js','text/javascript; charset=utf-8']);
