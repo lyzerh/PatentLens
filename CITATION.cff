@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+title: "PatentLens: Local Prototype for Enterprise Patent Management and Technical Research"
+message: "If you reference PatentLens, its feature schema, or its annotation and evidence protocols, please cite it using the metadata below."
+type: software
+authors:
+  - given-names: Jannam
+    family-names: Ng
+    alias: lyzerh
+version: 1.0.4
+date-released: 2026-12-04
+license: MIT
+repository-code: "https://github.com/lyzerh/PatentLens"
+url: "https://lyzerh.github.io/PatentLens/"
+abstract: >-
+  PatentLens is a local-first, bilingual (Chinese/English) research prototype
+  for patent literature registration, provenance tracking, claim feature
+  extraction, verbatim evidence grounding, two-patent technical comparison,
+  and reproducible research collections.
+keywords:
+  - patent-analysis
+  - intellectual-property
+  - technology-intelligence
+  - evidence-grounding
+  - claim-extraction
+  - legal-tech
