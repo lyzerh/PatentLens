@@ -3,109 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#10283b">
-  <meta name="description" content="PatentLens 是面向企业知识产权人员的专利资料管理与技术研究辅助原型。">
-  <title>PatentLens — 企业专利技术研究</title>
-  <link rel="stylesheet" href="./styles.css">
+  <meta http-equiv="refresh" content="0; url=./browser-demo/">
+  <meta name="description" content="PatentLens interactive synthetic patent research demo">
+  <title>PatentLens — 交互式专利研究演示</title>
+  <link rel="canonical" href="https://lyzerh.github.io/PatentLens/browser-demo/">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#top" aria-label="PatentLens home">PatentLens</a>
-    <nav aria-label="Main navigation">
-      <a href="#workflow" data-i18n="nav.workflow">工作流程</a>
-      <a href="#capabilities" data-i18n="nav.capabilities">能力边界</a>
-      <a href="#demo" data-i18n="nav.demo">本地演示</a>
-    </nav>
-    <div class="language" aria-label="Language">
-      <button type="button" data-lang="zh" aria-pressed="true">中文</button>
-      <button type="button" data-lang="en" aria-pressed="false">EN</button>
-    </div>
-  </header>
-
-  <main id="top">
-    <section class="hero">
-      <div class="hero-copy">
-        <p class="eyebrow" data-i18n="hero.eyebrow">企业专利资料管理 · 技术研究辅助</p>
-        <h1 data-i18n="hero.title">让专利研究过程<br>有迹可循</h1>
-        <p class="lead" data-i18n="hero.lead">PatentLens 帮助知识产权人员整理专利资料、核查权利要求证据、记录技术差异，并将研究过程保存为可继续使用的资料。</p>
-        <div class="hero-actions">
-          <a class="button primary" href="https://github.com/lyzerh/PatentLens" data-i18n="hero.repo">查看 GitHub 项目</a>
-          <a class="button secondary" href="#demo" data-i18n="hero.try">本机运行演示</a>
-        </div>
-      </div>
-      <aside class="hero-note">
-        <span class="status-dot" aria-hidden="true"></span>
-        <strong data-i18n="hero.badge">可公开查看的作品原型</strong>
-        <p data-i18n="hero.note">此 GitHub Page 是静态项目介绍。交互式 PatentLens 需要在本机启动 Node.js 服务；基础登记和人工研究不需要 API Key。</p>
-        <a href="https://github.com/lyzerh/PatentLens/releases/latest" data-i18n="hero.release">查看最新版本与发布说明 ↗</a>
-      </aside>
-    </section>
-
-    <section class="trust-strip" aria-label="Project scope">
-      <span data-i18n="strip.prototype">研究原型</span>
-      <span data-i18n="strip.local">本机运行</span>
-      <span data-i18n="strip.noai">基础流程无需 AI</span>
-      <span data-i18n="strip.synthetic">公开演示使用合成样本</span>
-    </section>
-
-    <section id="workflow" class="section">
-      <div class="section-heading">
-        <p class="eyebrow" data-i18n="workflow.eyebrow">从资料到研究记录</p>
-        <h2 data-i18n="workflow.title">围绕真实工作步骤组织</h2>
-        <p data-i18n="workflow.lead">从登记到导出，原文、人工判断和机器候选保持可区分。</p>
-      </div>
-      <ol class="workflow-list">
-        <li><span class="step-no">01</span><div><h3 data-i18n="step.registry">登记与维护</h3><p data-i18n="step.registryText">导入文献资料，按公开号去重，维护可更正元数据及履历。</p></div></li>
-        <li><span class="step-no">02</span><div><h3 data-i18n="step.extract">解析 Claim 1</h3><p data-i18n="step.extractText">可选 Rules 或受控 Grok 提取要素、限定与关系；结果仍是机器候选。</p></div></li>
-        <li><span class="step-no">03</span><div><h3 data-i18n="step.search">检索技术信息</h3><p data-i18n="step.searchText">检索已登记资料或已有结构化特征记录，并回到对应原文核查。</p></div></li>
-        <li><span class="step-no">04</span><div><h3 data-i18n="step.compare">比较与记录</h3><p data-i18n="step.compareText">并列查看两篇专利，人工记录差异和双方逐字引文。</p></div></li>
-        <li><span class="step-no">05</span><div><h3 data-i18n="step.collection">保存与导出</h3><p data-i18n="step.collectionText">将文献、选定版本和研究备注存入集合，导出 Markdown 或 JSON。</p></div></li>
-      </ol>
-    </section>
-
-    <section id="capabilities" class="section capability-section">
-      <div class="section-heading">
-        <p class="eyebrow" data-i18n="limits.eyebrow">使用边界</p>
-        <h2 data-i18n="limits.title">辅助研究，不替代专业判断</h2>
-      </div>
-      <div class="capability-grid">
-        <article><span class="card-index">A</span><h3 data-i18n="limits.dataTitle">资料可追溯</h3><p data-i18n="limits.dataText">登记来源、元数据更正和研究引用分开保留；机器记录不会替代原始文献。</p></article>
-        <article><span class="card-index">B</span><h3 data-i18n="limits.aiTitle">AI 可选</h3><p data-i18n="limits.aiText">Rules 免费；Grok 需要服务端密钥、费用预检和明确授权。AI 输出需人工核查。</p></article>
-        <article><span class="card-index">C</span><h3 data-i18n="limits.legalTitle">不输出法律结论</h3><p data-i18n="limits.legalText">证据定位和候选对齐不代表语义正确、技术等同、侵权或 FTO 判断。</p></article>
-      </div>
-      <p class="boundary-note" data-i18n="limits.note">有限样本和原型测试不能代表全球专利覆盖，也不能证明生产环境的安全性或准确率。</p>
-    </section>
-
-    <section id="demo" class="demo-section">
-      <div>
-        <p class="eyebrow" data-i18n="demo.eyebrow">开始体验</p>
-        <h2 data-i18n="demo.title">在本机运行无 Key 演示</h2>
-        <p data-i18n="demo.lead">GitHub Pages 不承载后端或专利数据。克隆仓库后，可用合成样本体验登记、免费 Rules 解析、人工比较与导出。</p>
-      </div>
-      <pre><code>npm ci
-npm run demo:portfolio</code></pre>
-      <div class="demo-links">
-        <a href="https://github.com/lyzerh/PatentLens/blob/main/docs/user-guide/README.md" data-i18n="demo.guide">打开图文用户指南 ↗</a>
-        <a href="https://github.com/lyzerh/PatentLens/releases/latest" data-i18n="demo.release">发布记录 ↗</a>
-      </div>
-      <p class="synthetic-note" data-i18n="demo.synthetic">演示专利编号和 EPO 格式链接均为 Synthetic / mock 占位，不是真实专利来源。</p>
-    </section>
-  </main>
-
-  <footer>
-    <span>PatentLens · <span data-i18n="footer.prototype">专利管理与技术研究辅助原型</span></span>
-    <a href="https://github.com/lyzerh/PatentLens" data-i18n="footer.repo">源码与问题反馈 ↗</a>
-  </footer>
-
-  <script>
-    const copy={
-      zh:{'nav.workflow':'工作流程','nav.capabilities':'能力边界','nav.demo':'本地演示','hero.eyebrow':'企业专利资料管理 · 技术研究辅助','hero.title':'让专利研究过程<br>有迹可循','hero.lead':'PatentLens 帮助知识产权人员整理专利资料、核查权利要求证据、记录技术差异，并将研究过程保存为可继续使用的资料。','hero.repo':'查看 GitHub 项目','hero.try':'本机运行演示','hero.badge':'可公开查看的作品原型','hero.note':'此 GitHub Page 是静态项目介绍。交互式 PatentLens 需要在本机启动 Node.js 服务；基础登记和人工研究不需要 API Key。','hero.release':'查看最新版本与发布说明 ↗','strip.prototype':'研究原型','strip.local':'本机运行','strip.noai':'基础流程无需 AI','strip.synthetic':'公开演示使用合成样本','workflow.eyebrow':'从资料到研究记录','workflow.title':'围绕真实工作步骤组织','workflow.lead':'从登记到导出，原文、人工判断和机器候选保持可区分。','step.registry':'登记与维护','step.registryText':'导入文献资料，按公开号去重，维护可更正元数据及履历。','step.extract':'解析 Claim 1','step.extractText':'可选 Rules 或受控 Grok 提取要素、限定与关系；结果仍是机器候选。','step.search':'检索技术信息','step.searchText':'检索已登记资料或已有结构化特征记录，并回到对应原文核查。','step.compare':'比较与记录','step.compareText':'并列查看两篇专利，人工记录差异和双方逐字引文。','step.collection':'保存与导出','step.collectionText':'将文献、选定版本和研究备注存入集合，导出 Markdown 或 JSON。','limits.eyebrow':'使用边界','limits.title':'辅助研究，不替代专业判断','limits.dataTitle':'资料可追溯','limits.dataText':'登记来源、元数据更正和研究引用分开保留；机器记录不会替代原始文献。','limits.aiTitle':'AI 可选','limits.aiText':'Rules 免费；Grok 需要服务端密钥、费用预检和明确授权。AI 输出需人工核查。','limits.legalTitle':'不输出法律结论','limits.legalText':'证据定位和候选对齐不代表语义正确、技术等同、侵权或 FTO 判断。','limits.note':'有限样本和原型测试不能代表全球专利覆盖，也不能证明生产环境的安全性或准确率。','demo.eyebrow':'开始体验','demo.title':'在本机运行无 Key 演示','demo.lead':'GitHub Pages 不承载后端或专利数据。克隆仓库后，可用合成样本体验登记、免费 Rules 解析、人工比较与导出。','demo.guide':'打开图文用户指南 ↗','demo.release':'发布记录 ↗','demo.synthetic':'演示专利编号和 EPO 格式链接均为 Synthetic / mock 占位，不是真实专利来源。','footer.prototype':'专利管理与技术研究辅助原型','footer.repo':'源码与问题反馈 ↗'},
-      en:{'nav.workflow':'Workflow','nav.capabilities':'Scope','nav.demo':'Local demo','hero.eyebrow':'Patent records · Technical research support','hero.title':'Keep patent research<br>traceable','hero.lead':'PatentLens helps IP staff organize patent materials, inspect claim evidence, record technical differences and preserve research for follow-up.','hero.repo':'View on GitHub','hero.try':'Run locally','hero.badge':'Public portfolio prototype','hero.note':'This GitHub Page is a static project overview. The interactive PatentLens app needs a local Node.js server; registry and manual research work without an API key.','hero.release':'Latest version and release notes ↗','strip.prototype':'Research prototype','strip.local':'Runs locally','strip.noai':'No AI needed for core tasks','strip.synthetic':'Synthetic public demo','workflow.eyebrow':'From records to research','workflow.title':'Built around the research workflow','workflow.lead':'Source text, human conclusions and machine candidates remain distinguishable from registration through export.','step.registry':'Register and maintain','step.registryText':'Import records, deduplicate by publication number, and preserve editable metadata history.','step.extract':'Analyze Claim 1','step.extractText':'Optionally use Rules or controlled Grok to propose elements, limitations and relations; outputs remain machine candidates.','step.search':'Search technical information','step.searchText':'Search registered materials or existing structured feature records, then verify against the source.','step.compare':'Compare and record','step.compareText':'Read two patents side by side and record human differences with verbatim quotations from both.','step.collection':'Save and export','step.collectionText':'Keep documents, selected revisions and research notes in a collection; export Markdown or JSON.','limits.eyebrow':'Scope and limits','limits.title':'Research assistance, not a substitute for expert judgment','limits.dataTitle':'Traceable materials','limits.dataText':'Registration sources, metadata corrections and research citations are preserved separately; machine records do not replace source documents.','limits.aiTitle':'Optional AI','limits.aiText':'Rules are free. Grok needs a server-side key, cost preflight and explicit authorization. Review AI output manually.','limits.legalTitle':'No legal conclusions','limits.legalText':'Evidence location and candidate alignment do not prove semantic correctness, technical equivalence, infringement or FTO.','limits.note':'A limited corpus and prototype tests do not represent global patent coverage or establish production security or accuracy.','demo.eyebrow':'Try it','demo.title':'Run the no-key demo locally','demo.lead':'GitHub Pages does not host the backend or patent data. Clone the repository to explore registration, free Rules extraction, manual comparison and export with synthetic samples.','demo.guide':'Open the illustrated user guide ↗','demo.release':'Release history ↗','demo.synthetic':'Demo publication numbers and EPO-shaped links are Synthetic / mock placeholders, not real patent sources.','footer.prototype':'Patent management and technical research prototype','footer.repo':'Source code and issues ↗'}
-    };
-    const langButtons=[...document.querySelectorAll('[data-lang]')];
-    function setLanguage(lang){const selected=copy[lang]?lang:'zh';document.documentElement.lang=selected==='zh'?'zh-CN':'en';document.querySelectorAll('[data-i18n]').forEach(node=>{const key=node.dataset.i18n;if(copy[selected][key])node.innerHTML=copy[selected][key];});langButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.lang===selected)));try{localStorage.setItem('patentlens-page-language',selected);}catch{}}
-    langButtons.forEach(button=>button.addEventListener('click',()=>setLanguage(button.dataset.lang)));
-    let preferred='zh';try{preferred=localStorage.getItem('patentlens-page-language')||'zh';}catch{}setLanguage(preferred);
-  </script>
+  <p>正在打开 PatentLens 交互式演示…</p>
+  <p><a href="./browser-demo/">如果没有自动跳转，请点击这里进入专利研究演示。</a></p>
+  <script>location.replace("./browser-demo/");</script>
 </body>
 </html>
