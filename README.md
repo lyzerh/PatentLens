@@ -1,3 +1,7 @@
+> **在线状态：尚无可直接使用的交互式 PatentLens 在线应用。** GitHub Pages 目前仅托管静态介绍页；完整专利登记、研究保存等功能仍需在本机启动 Node.js 服务。v1.0.3 Release 已更正为“未部署应用”。
+>
+> **Online status: No interactive PatentLens instance is hosted.** GitHub Pages serves only a static overview; the registry and research workflow still require the local Node.js service. The v1.0.3 Release has been corrected to state that no app was deployed.
+
 # PatentLens — 企业专利管理与技术研究辅助系统
 
 [![Public CI](https://github.com/lyzerh/PatentLens/actions/workflows/ci.yml/badge.svg)](https://github.com/lyzerh/PatentLens/actions/workflows/ci.yml)
